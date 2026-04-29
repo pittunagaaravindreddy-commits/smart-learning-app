@@ -1,0 +1,22 @@
+[
+  { "id": 1, "subject": "Biology", "difficulty": "Easy", "question": "What is the primary function of the mitochondria?", "options": ["Energy production (ATP)", "Protein synthesis", "Waste disposal", "DNA storage"], "correct": 0 },
+  { "id": 2, "subject": "Chemistry", "difficulty": "Easy", "question": "Which element has the atomic number 1?", "options": ["Oxygen", "Helium", "Hydrogen", "Carbon"], "correct": 2 },
+  { "id": 3, "subject": "Mathematics", "difficulty": "Easy", "question": "What is 15 * 6?", "options": ["80", "90", "100", "75"], "correct": 1 },
+  { "id": 4, "subject": "Literature", "difficulty": "Easy", "question": "Who wrote 'Romeo and Juliet'?", "options": ["Charles Dickens", "Leo Tolstoy", "William Shakespeare", "Mark Twain"], "correct": 2 },
+  { "id": 5, "subject": "Geography", "difficulty": "Easy", "question": "What is the capital of France?", "options": ["London", "Berlin", "Paris", "Madrid"], "correct": 2 },
+  { "id": 6, "subject": "Astronomy", "difficulty": "Easy", "question": "Which planet is known as the Red Planet?", "options": ["Venus", "Mars", "Jupiter", "Saturn"], "correct": 1 },
+  { "id": 7, "subject": "Physics", "difficulty": "Medium", "question": "What is the speed of light in a vacuum?", "options": ["300,000 km/s", "150,000 km/s", "1,000,000 km/s", "500,000 km/s"], "correct": 0 },
+  { "id": 8, "subject": "Computer Science", "difficulty": "Medium", "question": "What does HTTP stand for?", "options": ["HyperText Transfer Protocol", "HighText Transfer Process", "Hyperlink Text Trade Protocol", "HyperTech Transfer Program"], "correct": 0 },
+  { "id": 9, "subject": "Biology", "difficulty": "Medium", "question": "Which organ is responsible for filtering blood?", "options": ["Heart", "Lungs", "Kidneys", "Liver"], "correct": 2 },
+  { "id": 10, "subject": "History", "difficulty": "Medium", "question": "In which year did World War II end?", "options": ["1943", "1944", "1945", "1946"], "correct": 2 },
+  { "id": 11, "subject": "Mathematics", "difficulty": "Hard", "question": "What is the value of Pi to four decimal places?", "options": ["3.1415", "3.1416", "3.1414", "3.1417"], "correct": 1 },
+  { "id": 12, "subject": "Physics", "difficulty": "Hard", "question": "Who developed the theory of General Relativity?", "options": ["Isaac Newton", "Niels Bohr", "Albert Einstein", "Stephen Hawking"], "correct": 2 },
+  { "id": 13, "subject": "Computer Science", "difficulty": "Hard", "question": "Which sorting algorithm has a worst-case time complexity of O(n^2)?", "options": ["Merge Sort", "Quick Sort", "Bubble Sort", "Heap Sort"], "correct": 2 },
+  { "id": 14, "subject": "Chemistry", "difficulty": "Hard", "question": "What is the chemical formula for Glucose?", "options": ["C6H12O6", "C12H22O11", "CH4", "CO2"], "correct": 0 },
+  { "id": 15, "subject": "Biology", "difficulty": "Hard", "question": "What is the name of the process by which plants convert light energy into chemical energy?", "options": ["Respiration", "Fermentation", "Photosynthesis", "Digestion"], "correct": 2 },
+  { "id": 16, "subject": "Mathematics", "difficulty": "Medium", "question": "Solve for x: 2x + 5 = 15", "options": ["x = 5", "x = 10", "x = 7.5", "x = 4"], "correct": 0 },
+  { "id": 17, "subject": "Computer Science", "difficulty": "Easy", "question": "What is the primary purpose of an Operating System?", "options": ["Word processing", "Managing hardware resources", "Playing games", "Browsing the internet"], "correct": 1 },
+  { "id": 18, "subject": "Physics", "difficulty": "Easy", "question": "What is the unit of electrical resistance?", "options": ["Volt", "Ampere", "Ohm", "Watt"], "correct": 2 },
+  { "id": 19, "subject": "History", "difficulty": "Easy", "question": "Who was the first President of the United States?", "options": ["Thomas Jefferson", "John Adams", "George Washington", "Benjamin Franklin"], "correct": 2 },
+  { "id": 20, "subject": "Geography", "difficulty": "Medium", "question": "Which is the longest river in the world?", "options": ["Amazon", "Nile", "Yangtze", "Mississippi"], "correct": 1 }
+]

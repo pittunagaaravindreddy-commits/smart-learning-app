@@ -1,0 +1,14 @@
+{
+  "name": "learnflow-ai",
+  "version": "1.0.0",
+  "description": "Full-stack Effort-Aware Adaptive Learning Pathway System",
+  "scripts": {
+    "start": "concurrently \"npm run backend\" \"npm run frontend\"",
+    "backend": "cd backend && npm start",
+    "frontend": "cd frontend && npm run dev",
+    "install-all": "npm install && cd frontend && npm install && cd ../backend && npm install"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.1"
+  }
+}

@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Effort-Aware Adaptive Learning Pathway System</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f0f1a;
+            --bg-card: rgba(255, 255, 255, 0.05);
+            --accent-purple: #8b5cf6;
+            --accent-blue: #3b82f6;
+            --gradient-primary: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Animated Background */
+        .bg-blobs {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; overflow: hidden;
+        }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: move 20s infinite alternate;
+        }
+
+        .blob-1 { width: 400px; height: 400px; background: var(--accent-purple); top: -100px; right: -100px; }
+        .blob-2 { width: 500px; height: 500px; background: var(--accent-blue); bottom: -150px; left: -150px; animation-delay: -5s; }
+
+        @keyframes move {
+            from { transform: translate(0, 0) scale(1); }
+            to { transform: translate(50px, 50px) scale(1.1); }
+        }
+
+        /* Glassmorphism Utility */
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        /* Page Layout */
+        .page {
+            display: none;
+            min-height: 100vh;
+            padding: 2rem;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        .page.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .app-shell {
+            display: none;
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Navbar */
+        nav {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 2rem;
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--glass-border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            width: 100%;
+        }
+
+        .nav-brand { font-size: 1.5rem; font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-links { display: flex; gap: 2rem; }
+        .nav-link { color: var(--text-muted); text-decoration: none; font-weight: 600; cursor: pointer; transition: var(--transition); }
+        .nav-link.active { color: var(--text-main); text-shadow: 0 0 10px rgba(139, 92, 246, 0.5); }
+
+        /* Auth Styles */
+        .auth-container { width: 100%; max-width: 450px; }
+        .input-group { position: relative; margin-bottom: 1.5rem; }
+        .input-group input { width: 100%; padding: 1rem; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); border-radius: 12px; color: white; font-size: 1rem; transition: var(--transition); }
+        .input-group label { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; transition: var(--transition); }
+        .input-group input:focus + label, .input-group input:not(:placeholder-shown) + label { top: -10px; left: 0.5rem; font-size: 0.8rem; color: var(--accent-purple); background: var(--bg-dark); padding: 0 0.4rem; }
+        
+        /* Assessment & Subject Styles */
+        .assessment-container { width: 100%; max-width: 800px; }
+        .step-progress { width: 100%; height: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 3px; margin-bottom: 3rem; overflow: hidden; }
+        .step-progress-bar { height: 100%; background: var(--gradient-primary); transition: width 0.5s ease; }
+        .level-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 2rem; }
+        .level-card { background: rgba(255, 255, 255, 0.03); border: 2px solid transparent; border-radius: 20px; padding: 2rem; text-align: center; cursor: pointer; transition: var(--transition); }
+        .level-card.selected { border-color: var(--accent-purple); background: rgba(139, 92, 246, 0.1); box-shadow: 0 0 30px rgba(139, 92, 246, 0.2); }
+        .habit-chips { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: 2rem; }
+        .chip { padding: 0.8rem 1.5rem; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); border-radius: 50px; cursor: pointer; transition: var(--transition); }
+        .chip.selected { background: var(--gradient-primary); }
+        .subject-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; width: 100%; margin-top: 2rem; }
+        .subject-card { background: rgba(255, 255, 255, 0.05); border-radius: 16px; padding: 1.5rem; position: relative; border-left: 8px solid var(--accent-purple); }
+        .delete-btn { position: absolute; top: 1rem; right: 1rem; cursor: pointer; color: var(--text-muted); transition: 0.2s; }
+        .delete-btn:hover { color: var(--danger); }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; margin-top: 2rem; width: 100%; }
+        .day-column { text-align: center; background: rgba(255,255,255,0.02); padding: 1rem 0.5rem; border-radius: 12px; }
+        .day-block { width: 100%; height: 40px; margin-top: 0.5rem; border-radius: 6px; cursor: pointer; opacity: 0.3; transition: var(--transition); font-size: 0.7rem; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+        .day-block.active { opacity: 1; }
+
+        /* Dashboard Styles */
+        .motivation-banner { width: 100%; padding: 2rem; border-radius: 24px; margin-bottom: 2rem; background: linear-gradient(90deg, #8b5cf6, #3b82f6); display: flex; align-items: center; justify-content: space-between; position: relative; overflow: hidden; }
+        .motivation-banner::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: url('https://www.transparenttextures.com/patterns/carbon-fibre.png'); opacity: 0.1; }
+        .streak-badge { background: rgba(255, 255, 255, 0.2); padding: 0.6rem 1.2rem; border-radius: 50px; display: flex; align-items: center; gap: 0.6rem; font-weight: 800; border: 1px solid rgba(255,255,255,0.3); }
+        .task-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 1.5rem; }
+        .task-card { background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 20px; padding: 1.5rem; display: flex; align-items: center; gap: 1.5rem; transition: var(--transition); position: relative; }
+        .task-card:hover { border-color: var(--accent-purple); transform: scale(1.02); }
+        .timer-display { font-size: 3rem; font-weight: 800; font-family: monospace; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .pathway-map { width: 100%; height: 500px; background: rgba(0,0,0,0.2); border-radius: 20px; position: relative; overflow: hidden; margin-top: 2rem; border: 1px solid var(--glass-border); }
+        .node { position: absolute; width: 90px; height: 90px; background: var(--bg-card); border: 2px solid var(--glass-border); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column; cursor: pointer; transition: var(--transition); z-index: 2; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .node.mastered { border-color: var(--success); background: rgba(16, 185, 129, 0.1); box-shadow: 0 0 20px rgba(16, 185, 129, 0.3); }
+        .node.locked { opacity: 0.5; filter: grayscale(1); cursor: not-allowed; }
+        .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 1.5rem; margin-top: 1rem; }
+        .badge-item { text-align: center; opacity: 0.2; filter: grayscale(1); transition: 0.5s; }
+        .badge-item.unlocked { opacity: 1; filter: grayscale(0); transform: translateY(-5px); }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-purple); }
+
+        .btn-primary {
+            width: 100%;
+            padding: 1rem;
+            background: var(--gradient-primary);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+            filter: brightness(1.1);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* Chatbot Styles */
+        #chat-trigger {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 60px;
+            height: 60px;
+            background: var(--gradient-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 8px 32px rgba(139, 92, 246, 0.4);
+            transition: var(--transition);
+        }
+
+        #chat-trigger:hover {
+            transform: scale(1.1) rotate(10deg);
+        }
+
+        #chat-trigger {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(139, 92, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); }
+        }
+
+        #chat-window {
+            position: fixed;
+            bottom: 6rem;
+            right: 2rem;
+            width: 350px;
+            height: 500px;
+            display: none;
+            flex-direction: column;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-header {
+            padding: 1.5rem;
+            background: var(--gradient-primary);
+            border-radius: 20px 20px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-body {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .chat-footer {
+            padding: 1rem;
+            border-top: 1px solid var(--glass-border);
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .message {
+            padding: 0.8rem 1rem;
+            border-radius: 15px;
+            max-width: 80%;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .message.bot {
+            background: rgba(255, 255, 255, 0.05);
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+
+        .message.user {
+            background: var(--accent-purple);
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .level-cards { grid-template-columns: 1fr; }
+            .nav-links { display: none; }
+            .stats-row { grid-template-columns: 1fr 1fr !important; }
+            #chat-window { width: calc(100vw - 4rem); }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <nav id="main-nav">
+        <div class="nav-brand">LearnFlow AI</div>
+        <div class="nav-links">
+            <a class="nav-link active" onclick="switchTab('dashboard')">Dashboard</a>
+            <a class="nav-link" onclick="switchTab('adaptive')">Learning</a>
+            <a class="nav-link" onclick="switchTab('pathway')">Pathway</a>
+            <a class="nav-link" onclick="switchTab('analytics')">Analytics</a>
+            <a class="nav-link" onclick="switchTab('profile')">Profile</a>
+        </div>
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <div class="streak-badge"><i class="fas fa-fire" style="color: #ff4500;"></i> <span id="nav-streak">0</span></div>
+            <button class="btn-primary" style="width: auto; padding: 0.5rem 1rem; font-size: 0.9rem;" onclick="handleLogout()">Logout</button>
+        </div>
+    </nav>
+
+    <!-- PAGE 1: AUTHENTICATION -->
+    <section id="page-auth" class="page active">
+        <div class="auth-container glass-card">
+            <div style="text-align: center; margin-bottom: 2.5rem;">
+                <h1 id="auth-title" style="font-size: 2.5rem; font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Welcome Back</h1>
+                <p id="auth-subtitle" class="text-muted">Elevate your learning experience</p>
+            </div>
+            <div id="login-form">
+                <div class="input-group"><input type="email" id="login-email" placeholder=" " required><label>Email Address</label></div>
+                <div class="input-group"><input type="password" id="login-password" placeholder=" " required><label>Password</label></div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;"><input type="checkbox"> <span class="text-muted" style="font-size: 0.9rem;">Remember Me</span></label>
+                    <a href="#" class="text-muted" style="font-size: 0.9rem; color: var(--accent-blue); text-decoration: none;">Forgot Password?</a>
+                </div>
+                <button type="button" class="btn-primary" onclick="handleLogin()">Login →</button>
+                <div style="text-align: center; margin-top: 1.5rem;"><p class="text-muted">New here? <a href="#" onclick="toggleAuth(true)" style="color: var(--accent-purple); font-weight: 600; text-decoration: none;">Create Account</a></p></div>
+                <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--glass-border); text-align: center;">
+                    <button type="button" class="btn-primary" style="background: rgba(255,255,255,0.05); box-shadow: none; border: 1px solid var(--glass-border);" onclick="demoLogin()"><i class="fas fa-user-shield"></i> Quick Demo Login</button>
+                </div>
+            </div>
+            <div id="register-form" style="display: none;">
+                <div class="input-group"><input type="text" id="reg-name" placeholder=" " required><label>Full Name</label></div>
+                <div class="input-group"><input type="email" id="reg-email" placeholder=" " required><label>Email Address</label></div>
+                <div class="input-group"><input type="password" id="reg-password" placeholder=" " required><label>Password</label></div>
+                <button type="button" class="btn-primary" onclick="handleRegister()">Sign Up →</button>
+                <div style="text-align: center; margin-top: 1.5rem;"><p class="text-muted">Already have an account? <a href="#" onclick="toggleAuth(false)" style="color: var(--accent-purple); font-weight: 600; text-decoration: none;">Sign In</a></p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAGE 2: ASSESSMENT -->
+    <section id="page-assessment" class="page">
+        <div class="assessment-container">
+            <div class="step-progress"><div id="assessment-progress" class="step-progress-bar" style="width: 33.3%;"></div></div>
+            <div id="step-1" class="step">
+                <div style="text-align: center; margin-bottom: 3rem;"><h2>Let's understand you better 🎯</h2><p class="text-muted">Your baseline helps us adapt to your speed.</p></div>
+                <div class="level-cards">
+                    <div class="level-card" onclick="selectLevel('struggling', this)"><i class="fas fa-seedling" style="color: #4ade80; font-size: 3.5rem; margin-bottom: 1.5rem;"></i><h3>Struggling</h3><p class="text-muted">I find it hard to keep up</p></div>
+                    <div class="level-card" onclick="selectLevel('average', this)"><i class="fas fa-bolt" style="color: #fbbf24; font-size: 3.5rem; margin-bottom: 1.5rem;"></i><h3>Average</h3><p class="text-muted">I manage but want to do better</p></div>
+                    <div class="level-card" onclick="selectLevel('advanced', this)"><i class="fas fa-rocket" style="color: #a855f7; font-size: 3.5rem; margin-bottom: 1.5rem;"></i><h3>Advanced</h3><p class="text-muted">I learn fast and want challenges</p></div>
+                </div>
+            </div>
+            <div id="step-2" class="step" style="display: none;">
+                <div style="text-align: center; margin-bottom: 3rem;"><h2>Study Habits 🧠</h2><p class="text-muted">Tell us your preferred learning styles.</p></div>
+                <div class="habit-chips">
+                    <div class="chip" onclick="toggleHabit('📖 Reading notes', this)">📖 Reading notes</div>
+                    <div class="chip" onclick="toggleHabit('🎥 Watching videos', this)">🎥 Watching videos</div>
+                    <div class="chip" onclick="toggleHabit('✏️ Practice problems', this)">✏️ Practice problems</div>
+                    <div class="chip" onclick="toggleHabit('🗣️ Group study', this)">🗣️ Group study</div>
+                    <div class="chip" onclick="toggleHabit('🔁 Flashcards', this)">🔁 Flashcards</div>
+                    <div class="chip" onclick="toggleHabit('📝 Mind mapping', this)">📝 Mind mapping</div>
+                </div>
+            </div>
+            <div id="step-3" class="step" style="display: none;">
+                <div style="text-align: center; margin-bottom: 3rem;"><h2>Daily Availability ⏰</h2><p class="text-muted">How many hours can you commit per day?</p></div>
+                <div style="text-align: center; padding: 0 2rem;">
+                    <input type="range" id="study-hours-range" min="0.5" max="8" step="0.5" value="4" oninput="updateHourDisplay(this.value)" style="width: 100%; margin: 2rem 0; height: 10px; border-radius: 5px; outline: none;">
+                    <h1 id="hour-display" style="font-size: 5rem; font-weight: 900; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">4.0</h1><p class="text-muted">Estimated study hours per day</p>
+                </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-top: 4rem; width: 100%;">
+                <button id="prev-btn" class="btn-primary" style="width: auto; background: rgba(255,255,255,0.05); opacity: 0; border: 1px solid var(--glass-border);" onclick="prevStep()">← Back</button>
+                <button id="next-btn" class="btn-primary" style="width: auto; padding: 1rem 3rem;" onclick="nextStep()" disabled>Next Step →</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAGE 3: SUBJECT SETUP -->
+    <section id="page-subjects" class="page">
+        <div class="assessment-container" style="max-width: 1000px;">
+            <div style="text-align: center; margin-bottom: 3.5rem;"><h1>Set Up Your Subjects 📚</h1><p class="text-muted">We'll auto-distribute time based on priority and difficulty.</p></div>
+            <div class="glass-card" style="margin-bottom: 2rem; border: 1px dashed var(--accent-purple);">
+                <h3 style="margin-bottom: 1rem;">Add Subject</h3>
+                <div style="display: flex; gap: 1rem; margin: 1.5rem 0;">
+                    <input type="text" id="subject-input" placeholder="e.g. Quantum Physics..." style="flex: 1; padding: 1rem; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 12px; color: white; outline: none;">
+                    <button class="btn-primary" style="width: auto; padding: 0 2.5rem;" onclick="addSubject()">Add</button>
+                </div>
+                <div id="subject-suggestions" style="display: flex; flex-wrap: wrap; gap: 0.6rem;"></div>
+            </div>
+            <div id="subject-list" class="subject-grid"></div>
+            <div class="glass-card" style="margin-top: 2rem;">
+                <h3 style="margin-bottom: 1.5rem;">Timeline & Commitment</h3>
+                <div style="display: flex; gap: 3rem; align-items: center; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 250px;"><label class="text-muted">Target Exam/Goal Date</label><input type="date" id="exam-date" onchange="updateDaysCounter()" style="width: 100%; padding: 1rem; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 12px; color: white; margin-top: 0.8rem; outline: none;"><p id="days-remaining" style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--accent-blue);"></p></div>
+                    <div style="flex: 1; text-align: center; background: rgba(139, 92, 246, 0.1); padding: 1.5rem; border-radius: 20px; border: 1px solid var(--accent-purple);"><p class="text-muted">Daily Study Budget</p><h2 id="total-daily-hours-display" style="color: var(--accent-purple); font-size: 2.5rem;">0 hrs</h2></div>
+                </div>
+            </div>
+            <div id="schedule-preview" class="glass-card" style="margin-top: 2rem; display: none;">
+                <h3 style="margin-bottom: 1.5rem;">Adaptive Time Allocation</h3>
+                <div style="display: flex; gap: 3rem; align-items: center; flex-wrap: wrap;">
+                    <div style="max-width: 320px; width: 100%;"><canvas id="distributionChart"></canvas></div>
+                    <div id="distribution-details" style="flex: 1;"></div>
+                </div>
+            </div>
+            <div id="weekly-schedule" class="glass-card" style="margin-top: 2rem; display: none;">
+                <h3 style="margin-bottom: 1.5rem;">Weekly Mastery Plan</h3>
+                <div class="calendar-grid" id="calendar-grid"></div>
+            </div>
+            <div style="text-align: center; margin-top: 4rem;"><button id="finalize-subjects-btn" class="btn-primary" style="width: auto; padding: 1.2rem 4rem;" onclick="finalizeSetup()" disabled>Build My Schedule 🚀</button></div>
+        </div>
+    </section>
+
+    <!-- PAGE 4: DASHBOARD -->
+    <section id="page-dashboard" class="page app-shell">
+        <div class="motivation-banner">
+            <div><h2 id="motivation-text" style="font-size: 2rem; font-weight: 800;">Start your journey today! 💪</h2><p id="daily-quote" style="font-size: 1.1rem; opacity: 0.9; margin-top: 0.5rem;"></p></div>
+            <div class="streak-badge"><i class="fas fa-fire" style="color: #ff8c00; font-size: 1.5rem;"></i> <span id="dash-streak" style="font-size: 1.5rem;">0</span></div>
+        </div>
+        <div class="stats-row" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; width: 100%; margin-bottom: 2rem;">
+            <div class="glass-card" style="text-align: center; padding: 1.5rem;">
+                <i class="fas fa-bolt" style="color: var(--accent-blue); font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
+                <p class="text-muted">Streak</p><h2 id="stat-streak">0 Days</h2>
+            </div>
+            <div class="glass-card" style="text-align: center; padding: 1.5rem;">
+                <i class="fas fa-check-circle" style="color: var(--success); font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
+                <p class="text-muted">Progress</p><h2 id="stat-tasks">0 / 0</h2>
+            </div>
+            <div class="glass-card" style="text-align: center; padding: 1.5rem;">
+                <i class="fas fa-clock" style="color: var(--warning); font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
+                <p class="text-muted">Study Time</p><h2 id="stat-hours">0.0</h2>
+            </div>
+            <div class="glass-card" style="text-align: center; padding: 1.5rem;">
+                <i class="fas fa-chart-line" style="color: var(--accent-purple); font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
+                <p class="text-muted">Effort</p><h2 id="stat-effort">0%</h2>
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; width: 100%;">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h3>Today's Mastery Tasks</h3>
+                    <span id="completion-label" style="background: rgba(16, 185, 129, 0.1); color: var(--success); padding: 0.4rem 1rem; border-radius: 50px; font-weight: 700; font-size: 0.8rem;">PENDING</span>
+                </div>
+                <div id="today-tasks" class="task-list"></div>
+            </div>
+            <div>
+                <h3 style="margin-bottom: 1.5rem;">Consistency Map</h3>
+                <div class="glass-card" style="margin-bottom: 2.5rem; padding: 1.5rem;"><div id="streak-calendar" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;"></div></div>
+                <h3 style="margin-bottom: 1.5rem;">Unlocked Achievements</h3>
+                <div class="glass-card" id="badge-collection" style="display: flex; gap: 12px; flex-wrap: wrap; padding: 1.5rem;"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAGE 5: ADAPTIVE LEARNING -->
+    <section id="page-adaptive" class="page app-shell">
+        <div style="display: flex; gap: 1rem; margin-bottom: 2.5rem; overflow-x: auto; padding-bottom: 0.5rem;" id="subject-tabs"></div>
+        <div class="glass-card question-card" style="padding: 3rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3rem;">
+                <div id="q-difficulty" class="streak-badge" style="background: var(--accent-purple); border-radius: 12px;">Difficulty: Medium</div>
+                <div class="timer-display" id="session-timer">00:00</div>
+            </div>
+            <h2 id="question-text" style="margin-bottom: 2.5rem; font-size: 1.8rem; line-height: 1.4;">Select a subject to initialize adaptive session</h2>
+            <div id="options-container" style="display: grid; gap: 1.2rem; text-align: left;"></div>
+            <div style="margin-top: 3.5rem; display: flex; justify-content: center; gap: 1.5rem;">
+                <button class="btn-primary" style="width: auto; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border);" onclick="useHint()">Get a Hint</button>
+                <button id="submit-ans-btn" class="btn-primary" style="width: auto; padding: 1rem 4rem;" onclick="checkAnswer()" disabled>Submit Answer</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAGE 6: PATHWAY MAP -->
+    <section id="page-pathway" class="page app-shell">
+        <h1 style="text-align: center; margin-bottom: 3rem; font-size: 2.5rem; font-weight: 800;">Visual Learning Roadmap</h1>
+        <div class="pathway-map" id="map-container"></div>
+    </section>
+
+    <!-- PAGE 7: ANALYTICS -->
+    <section id="page-analytics" class="page app-shell">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; width: 100%;">
+            <div class="glass-card" style="padding: 2rem;"><h3>Weekly Performance (Hrs)</h3><canvas id="weeklyHoursChart" style="margin-top: 1.5rem;"></canvas></div>
+            <div class="glass-card" style="padding: 2rem;"><h3>Curriculum Mastery (%)</h3><canvas id="subjectDonutChart" style="margin-top: 1.5rem;"></canvas></div>
+            <div class="glass-card" style="grid-column: span 2; padding: 2rem;"><h3>Effort Score Trend</h3><canvas id="effortAccuracyChart" style="margin-top: 1.5rem; max-height: 300px;"></canvas></div>
+            <div class="glass-card" style="grid-column: span 2; padding: 2rem;">
+                <h3>Consistency Heatmap (Last 100 Days)</h3>
+                <div id="heatmap-container" style="display: grid; grid-template-columns: repeat(20, 1fr); gap: 6px; margin-top: 1.5rem;"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAGE 8: PROFILE -->
+    <section id="page-profile" class="page app-shell">
+        <div class="glass-card" style="width: 100%; display: flex; gap: 4rem; align-items: center; padding: 4rem; position: relative; overflow: hidden;">
+            <div id="profile-initials" style="width: 160px; height: 160px; border-radius: 50%; background: var(--gradient-primary); display: flex; align-items: center; justify-content: center; font-size: 4.5rem; font-weight: 900; box-shadow: 0 10px 40px rgba(139, 92, 246, 0.4);">DS</div>
+            <div style="z-index: 1;">
+                <h1 id="profile-name" style="font-size: 3rem; font-weight: 800;">Demo Student</h1>
+                <p id="profile-level" class="streak-badge" style="margin-top: 0.8rem; width: fit-content; background: var(--accent-purple);"></p>
+                <div style="display: flex; gap: 3rem; margin-top: 2rem;">
+                    <div><p class="text-muted">Study Days</p><h2 id="prof-total-days" style="color: var(--accent-blue);">0</h2></div>
+                    <div><p class="text-muted">Mastery Hours</p><h2 id="prof-total-hours" style="color: var(--success);">0.0</h2></div>
+                    <div><p class="text-muted">Peak Streak</p><h2 id="prof-best-streak" style="color: var(--warning);">0</h2></div>
+                </div>
+            </div>
+        </div>
+        <h2 style="margin-top: 4rem; margin-bottom: 2rem;">Subject Proficiency</h2>
+        <div id="profile-subjects" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; width: 100%;"></div>
+        <h2 style="margin-top: 4rem; margin-bottom: 2rem;">Badge Showcase</h2>
+        <div id="profile-badges" class="glass-card badge-grid" style="padding: 2rem;"></div>
+        <div style="text-align: center; margin-top: 5rem;">
+            <button class="btn-primary" style="width: auto; background: var(--danger); padding: 1rem 4rem;" onclick="resetData()">Factory Reset Profile</button>
+        </div>
+    </section>
+
+    <!-- AI CHATBOT -->
+    <div id="chat-trigger" onclick="toggleChat()">
+        <i class="fas fa-comment-dots" style="font-size: 1.5rem; color: white;"></i>
+    </div>
+
+    <div id="chat-window" class="glass-card" style="padding: 0;">
+        <div class="chat-header">
+            <div style="display: flex; align-items: center; gap: 0.8rem;">
+                <div style="width: 10px; height: 10px; background: #4ade80; border-radius: 50%; box-shadow: 0 0 10px #4ade80;"></div>
+                <strong style="color: white;">LearnFlow AI Guide</strong>
+            </div>
+            <i class="fas fa-times" style="cursor: pointer; color: white;" onclick="toggleChat()"></i>
+        </div>
+        <div class="chat-body" id="chat-messages">
+            <div class="message bot">Hello! I'm your AI learning assistant. How can I help you optimize your study path today?</div>
+        </div>
+        <div class="chat-footer">
+            <input type="text" id="chat-input" placeholder="Ask anything..." style="flex: 1; padding: 0.8rem; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 10px; color: white; outline: none;" onkeypress="if(event.key === 'Enter') sendMessage()">
+            <button class="btn-primary" style="width: auto; padding: 0.8rem 1.2rem;" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            user: JSON.parse(localStorage.getItem('user')),
+            assessment: JSON.parse(localStorage.getItem('assessment')) || { level: '', habits: [], hours: 4 },
+            subjects: JSON.parse(localStorage.getItem('subjects')) || [],
+            streak: JSON.parse(localStorage.getItem('streak')) || 0,
+            streakDates: JSON.parse(localStorage.getItem('streakDates')) || [],
+            badges: JSON.parse(localStorage.getItem('badges')) || [],
+            history: JSON.parse(localStorage.getItem('history')) || [],
+            currentStep: 1,
+            timer: 0,
+            timerInterval: null,
+            currentQuestion: null,
+            consecutiveWrong: 0,
+            selectedSubject: null
+        };
+
+        // Chatbot Logic
+        function toggleChat() {
+            const win = document.getElementById('chat-window');
+            win.style.display = win.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            addMessage(text, 'user');
+            input.value = '';
+
+            setTimeout(() => {
+                const response = getBotResponse(text);
+                addMessage(response, 'bot');
+            }, 1000);
+        }
+
+        function addMessage(text, side) {
+            const cont = document.getElementById('chat-messages');
+            const msg = document.createElement('div');
+            msg.className = `message ${side}`;
+            msg.innerText = text;
+            cont.appendChild(msg);
+            cont.scrollTop = cont.scrollHeight;
+        }
+
+        function getBotResponse(text) {
+            const t = text.toLowerCase();
+            
+            // Context Awareness Helper
+            const subjects = state.subjects || [];
+            
+            // 1. "I already know <topic>"
+            if (t.includes('already know')) {
+                const topic = text.replace(/i already know/i, '').trim();
+                const subject = subjects.find(s => s.name.toLowerCase().includes(topic.toLowerCase()));
+                if (subject) {
+                    subject.progress = 100;
+                    localStorage.setItem('subjects', JSON.stringify(subjects));
+                    return `Great! I’ll skip ${subject.name} and update your roadmap.`;
+                }
+                return `Great! I’ll skip ${topic || 'this topic'} and update your roadmap.`;
+            }
+
+            // 2. "What next?"
+            if (t.includes('what next')) {
+                const nextSub = subjects.find(s => s.progress < 100);
+                if (nextSub) {
+                    return `You should move to ${nextSub.name}. It builds on what you’ve learned.`;
+                }
+                return "You've mastered your current roadmap! Add more subjects to keep growing.";
+            }
+
+            // 3. "Explain <topic>"
+            if (t.includes('explain')) {
+                const topic = text.replace(/explain/i, '').trim();
+                if (topic.toLowerCase().includes('mitochondria')) return "Mitochondria are the powerhouses of the cell, generating energy (ATP) to keep the cell functioning.";
+                if (topic.toLowerCase().includes('hydrogen')) return "Hydrogen is the first element on the periodic table. It is light, highly flammable, and part of water (H2O).";
+                return `Simply put, ${topic || 'this'} is a fundamental building block in your subject. Master the basics here before moving to advanced layers.`;
+            }
+
+            // 4. "This is hard"
+            if (t.includes('hard') || t.includes('difficult')) {
+                const activeSub = subjects.find(s => s.progress > 0 && s.progress < 100) || subjects[0];
+                const prevSub = activeSub ? `revisit ${activeSub.name}` : "take a step back";
+                return `No problem. You can ${prevSub} or break this into smaller steps.`;
+            }
+
+            // General learning questions
+            if (t.includes('hello') || t.includes('hi')) return "Hello! Ready to guide you through your personalized learning roadmap.";
+            if (t.includes('streak')) return "Your streak shows your consistency. Study daily to keep it alive!";
+            if (t.includes('effort')) return "Effort is calculated by your task completion. High effort leads to faster mastery.";
+
+            return "I'm here to guide your learning. Ask me what to learn next, to explain a topic, or to skip what you already know.";
+        }
+
+        /* 
+           ---------------------------------------------------------
+           🤖 AI CHATBOT SYSTEM PROMPT (For Future LLM Integration)
+           ---------------------------------------------------------
+           Persona: Simple, rule-based Learning Assistant for beginners.
+           
+           Rules:
+           1. Help users understand topics (2-3 line simple explanations).
+           2. Guide them on "What next?" based on state.subjects progress.
+           3. Support "I already know <topic>" to skip subjects.
+           4. Respond to "This is hard" with encouragement and simplification.
+           5. Tone: Polite, supportive, short, and professional.
+           
+           Usage: Use getBotResponse(text) to trigger these behaviors.
+           ---------------------------------------------------------
+        */
+
+        const QUESTIONS = [
+            { q: "What is the primary function of the mitochondria?", options: ["Energy production (ATP)", "Protein synthesis", "Waste disposal", "DNA storage"], correct: 0 },
+            { q: "Which element has the atomic number 1?", options: ["Oxygen", "Helium", "Hydrogen", "Carbon"], correct: 2 },
+            { q: "What is 15 * 6?", options: ["80", "90", "100", "75"], correct: 1 },
+            { q: "Who wrote 'Romeo and Juliet'?", options: ["Charles Dickens", "Leo Tolstoy", "William Shakespeare", "Mark Twain"], correct: 2 },
+            { q: "What is the capital of France?", options: ["London", "Berlin", "Paris", "Madrid"], correct: 2 },
+            { q: "Which planet is known as the Red Planet?", options: ["Venus", "Mars", "Jupiter", "Saturn"], correct: 1 }
+        ];
+
+        const QUOTES = [
+            "The only way to learn a new programming language is by writing programs in it.",
+            "Wisdom is not a product of schooling but of the lifelong attempt to acquire it.",
+            "Live as if you were to die tomorrow. Learn as if you were to live forever.",
+            "The mind is not a vessel to be filled, but a fire to be kindled.",
+            "Success is the sum of small efforts, repeated day in and day out."
+        ];
+
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            const page = document.getElementById(id);
+            if(page) page.classList.add('active');
+            if(id.startsWith('page-')) {
+                const shellPages = ['dashboard', 'adaptive', 'pathway', 'analytics', 'profile'];
+                const sub = id.replace('page-', '');
+                if(shellPages.includes(sub)) document.getElementById('main-nav').style.display = 'flex';
+                else document.getElementById('main-nav').style.display = 'none';
+            }
+            window.scrollTo(0,0);
+        }
+
+        // Auth
+        function toggleAuth(reg) {
+            document.getElementById('login-form').style.display = reg ? 'none' : 'block';
+            document.getElementById('register-form').style.display = reg ? 'block' : 'none';
+            document.getElementById('auth-title').innerText = reg ? 'Create Account' : 'Welcome Back';
+        }
+        function demoLogin() {
+            document.getElementById('login-email').value = 'student@learn.com';
+            document.getElementById('login-password').value = 'learn123';
+            handleLogin();
+        }
+        function handleLogin() {
+            const e = document.getElementById('login-email').value;
+            const p = document.getElementById('login-password').value;
+            if (!e || !p) {
+                alert('Please fill in all fields.');
+                return;
+            }
+            
+            const registeredUser = JSON.parse(localStorage.getItem('registeredUser'));
+            
+            if(e === 'student@learn.com' && p === 'learn123') {
+                state.user = { name: "Demo Student", email: e };
+                localStorage.setItem('user', JSON.stringify(state.user));
+                state.assessment = JSON.parse(localStorage.getItem('assessment')) || { level: '', habits: [], hours: 4 };
+                state.subjects = JSON.parse(localStorage.getItem('subjects')) || [];
+                state.streak = JSON.parse(localStorage.getItem('streak')) || 0;
+                checkProgress();
+            } else if (registeredUser && e === registeredUser.email && p === registeredUser.password) {
+                state.user = { name: registeredUser.name, email: registeredUser.email };
+                localStorage.setItem('user', JSON.stringify(state.user));
+                state.assessment = JSON.parse(localStorage.getItem('assessment')) || { level: '', habits: [], hours: 4 };
+                state.subjects = JSON.parse(localStorage.getItem('subjects')) || [];
+                state.streak = JSON.parse(localStorage.getItem('streak')) || 0;
+                checkProgress();
+            } else {
+                alert('Invalid credentials. Hint: use student@learn.com / learn123 or register a new account.');
+            }
+        }
+
+        function handleRegister() {
+            const n = document.getElementById('reg-name').value;
+            const e = document.getElementById('reg-email').value;
+            const p = document.getElementById('reg-password').value;
+            if (!n || !e || !p) {
+                alert('Please fill in all fields.');
+                return;
+            }
+            
+            const registeredUser = { name: n, email: e, password: p };
+            localStorage.setItem('registeredUser', JSON.stringify(registeredUser));
+            
+            state.user = { name: n, email: e };
+            state.assessment = { level: '', habits: [], hours: 4 };
+            state.subjects = [];
+            state.streak = 0;
+            
+            localStorage.setItem('user', JSON.stringify(state.user));
+            localStorage.removeItem('assessment');
+            localStorage.removeItem('subjects');
+            localStorage.removeItem('streak');
+            localStorage.removeItem('streakDates');
+            
+            alert('Account created successfully! Welcome ' + n);
+            checkProgress();
+        }
+
+        // Assessment
+        function selectLevel(lvl, el) {
+            state.assessment.level = lvl;
+            document.querySelectorAll('.level-card').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            document.getElementById('next-btn').disabled = false;
+        }
+        function toggleHabit(h, el) {
+            const idx = state.assessment.habits.indexOf(h);
+            if(idx > -1) state.assessment.habits.splice(idx, 1); else state.assessment.habits.push(h);
+            el.classList.toggle('selected');
+            document.getElementById('next-btn').disabled = state.assessment.habits.length === 0;
+        }
+        function updateHourDisplay(v) {
+            state.assessment.hours = parseFloat(v);
+            document.getElementById('hour-display').innerText = state.assessment.hours.toFixed(1);
+        }
+        function nextStep() {
+            if(state.currentStep < 3) {
+                document.getElementById(`step-${state.currentStep}`).style.display = 'none';
+                state.currentStep++;
+                document.getElementById(`step-${state.currentStep}`).style.display = 'block';
+                document.getElementById('assessment-progress').style.width = (state.currentStep*33.3) + '%';
+                document.getElementById('prev-btn').style.opacity = 1;
+                if(state.currentStep === 3) document.getElementById('next-btn').innerText = 'Complete Onboarding →';
+            } else {
+                localStorage.setItem('assessment', JSON.stringify(state.assessment));
+                initSubjectPage();
+                showPage('page-subjects');
+            }
+        }
+        function prevStep() {
+            if(state.currentStep > 1) {
+                document.getElementById(`step-${state.currentStep}`).style.display = 'none';
+                state.currentStep--;
+                document.getElementById(`step-${state.currentStep}`).style.display = 'block';
+                document.getElementById('assessment-progress').style.width = (state.currentStep*33.3) + '%';
+                if(state.currentStep === 1) document.getElementById('prev-btn').style.opacity = 0;
+                document.getElementById('next-btn').innerText = 'Next Step →';
+            }
+        }
+
+        // Subjects
+        const SUGGESTIONS = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'History', 'Computer Science', 'Economics', 'Psychology'];
+        const COLORS = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#ec4899'];
+        function initSubjectPage() {
+            document.getElementById('total-daily-hours-display').innerText = state.assessment.hours + ' hrs';
+            document.getElementById('subject-suggestions').innerHTML = SUGGESTIONS.map(s => `<div class="chip" onclick="addSubject('${s}')">${s}</div>`).join('');
+            renderSubjects();
+        }
+        function addSubject(n) {
+            const name = n || document.getElementById('subject-input').value;
+            if(!name) return;
+            state.subjects.push({ id: Date.now(), name, priority: 'Medium', difficulty: 'Medium', color: COLORS[state.subjects.length%COLORS.length], days: [true,true,true,true,true,false,false], allocatedTime: 0, progress: 0 });
+            document.getElementById('subject-input').value = '';
+            renderSubjects();
+            updateDistribution();
+        }
+        function renderSubjects() {
+            const cont = document.getElementById('subject-list');
+            cont.innerHTML = state.subjects.map(s => `
+                <div class="subject-card glass-card" style="border-left: 10px solid ${s.color}">
+                    <i class="fas fa-times delete-btn" onclick="removeSubject(${s.id})"></i>
+                    <h3 style="margin-bottom: 1rem;">${s.name}</h3>
+                    <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                        <label class="text-muted" style="font-size:0.7rem;">Priority</label>
+                        <select style="background:rgba(0,0,0,0.3); border:1px solid var(--glass-border); color:white; padding:0.4rem; border-radius:8px;" onchange="updateSub(${s.id},'priority',this.value)">
+                            <option ${s.priority==='High'?'selected':''}>High</option><option ${s.priority==='Medium'?'selected':''}>Medium</option><option ${s.priority==='Low'?'selected':''}>Low</option>
+                        </select>
+                        <label class="text-muted" style="font-size:0.7rem;">Difficulty</label>
+                        <select style="background:rgba(0,0,0,0.3); border:1px solid var(--glass-border); color:white; padding:0.4rem; border-radius:8px;" onchange="updateSub(${s.id},'difficulty',this.value)">
+                            <option ${s.difficulty==='Hard'?'selected':''}>Hard</option><option ${s.difficulty==='Medium'?'selected':''}>Medium</option><option ${s.difficulty==='Easy'?'selected':''}>Easy</option>
+                        </select>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('finalize-subjects-btn').disabled = state.subjects.length < 2;
+        }
+        function removeSubject(id) { state.subjects = state.subjects.filter(s => s.id !== id); renderSubjects(); updateDistribution(); }
+        function updateSub(id,k,v) { const s = state.subjects.find(x => x.id === id); if(s) s[k] = v; updateDistribution(); }
+        function updateDistribution() {
+            if(state.subjects.length === 0) { document.getElementById('schedule-preview').style.display='none'; document.getElementById('weekly-schedule').style.display='none'; return; }
+            document.getElementById('schedule-preview').style.display = 'block';
+            document.getElementById('weekly-schedule').style.display = 'block';
+            let totalW = 0;
+            const ws = state.subjects.map(s => { 
+                let w = (s.priority === 'High' ? 3 : s.priority === 'Medium' ? 2 : 1) + (s.difficulty === 'Hard' ? 2 : s.difficulty === 'Medium' ? 1 : 0); 
+                totalW += w; return w; 
+            });
+            state.subjects.forEach((s, i) => s.allocatedTime = (ws[i]/totalW) * state.assessment.hours);
+            renderDistribution();
+            renderWeeklyGrid();
+        }
+        function renderDistribution() {
+            const cont = document.getElementById('distribution-details');
+            cont.innerHTML = state.subjects.map(s => `<div style="display:flex; justify-content:space-between; margin-bottom:10px; padding:0.8rem; background:rgba(255,255,255,0.02); border-radius:10px;"><span><i class="fas fa-circle" style="color:${s.color}; font-size:0.6rem; margin-right:8px;"></i>${s.name}</span><strong>${s.allocatedTime.toFixed(1)}h/day</strong></div>`).join('');
+            const ctx = document.getElementById('distributionChart').getContext('2d');
+            if(window.distChart) window.distChart.destroy();
+            window.distChart = new Chart(ctx, { type: 'doughnut', data: { labels: state.subjects.map(s=>s.name), datasets: [{ data: state.subjects.map(s=>s.allocatedTime), backgroundColor: state.subjects.map(s=>s.color), borderWidth: 0 }] }, options: { cutout: '75%', plugins: { legend: { display: false } } } });
+        }
+        function renderWeeklyGrid() {
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const cont = document.getElementById('calendar-grid');
+            cont.innerHTML = days.map((d, i) => `
+                <div class="day-column">
+                    <strong style="display:block; margin-bottom:1rem;">${d}</strong>
+                    ${state.subjects.map(s => `<div class="day-block ${s.days[i]?'active':''}" style="background:${s.color}" onclick="toggleDay(${s.id},${i},this)">${s.name.slice(0,3)}</div>`).join('')}
+                </div>
+            `).join('');
+        }
+        function toggleDay(id, di, el) { const s = state.subjects.find(x => x.id === id); if(s) { s.days[di] = !s.days[di]; el.classList.toggle('active'); } }
+        function updateDaysCounter() {
+            const d = document.getElementById('exam-date').value;
+            if(!d) return;
+            const diff = Math.ceil((new Date(d) - new Date()) / 86400000);
+            document.getElementById('days-remaining').innerText = `${diff} days remaining until target`;
+        }
+        function finalizeSetup() {
+            localStorage.setItem('subjects', JSON.stringify(state.subjects));
+            confetti({ particleCount: 200, spread: 90, origin: { y: 0.6 } });
+            setTimeout(() => location.reload(), 2000);
+        }
+
+        // Dashboard
+        function initDashboard() {
+            updateStreak();
+            renderTodayTasks();
+            renderBadges();
+            updateDashboardStats();
+            document.getElementById('nav-streak').innerText = state.streak;
+            document.getElementById('dash-streak').innerText = state.streak;
+            document.getElementById('daily-quote').innerText = `"${QUOTES[Math.floor(Math.random()*QUOTES.length)]}"`;
+            renderStreakDots();
+        }
+        function updateStreak() {
+            const today = new Date().toDateString();
+            const last = localStorage.getItem('lastLogin');
+            if(last !== today) {
+                if(last) {
+                    const diff = Math.floor((new Date(today) - new Date(last)) / 86400000);
+                    if(diff === 1) state.streak++; else if(diff > 1) state.streak = 1;
+                } else state.streak = 1;
+                if(!state.streakDates.includes(today)) state.streakDates.push(today);
+                localStorage.setItem('lastLogin', today);
+                localStorage.setItem('streak', state.streak);
+                localStorage.setItem('streakDates', JSON.stringify(state.streakDates));
+            }
+        }
+        function renderTodayTasks() {
+            const d = (new Date().getDay() + 6) % 7;
+            const todaySubs = state.subjects.filter(s => s.days[d]);
+            const cont = document.getElementById('today-tasks');
+            if(todaySubs.length === 0) { cont.innerHTML = `<div class="glass-card" style="text-align:center;"><h3>Recharge Day 🔋</h3><p class="text-muted">No scheduled tasks for today. Relax!</p></div>`; return; }
+            cont.innerHTML = todaySubs.map(s => `
+                <div class="task-card">
+                    <div style="width:10px; height:60%; background:${s.color}; border-radius:5px; position:absolute; left:0;"></div>
+                    <div style="flex:1"><h4>${s.name}</h4><p class="text-muted">${s.allocatedTime.toFixed(1)}h Mastery Session</p></div>
+                    <input type="checkbox" style="width:25px; height:25px; cursor:pointer;" onchange="updateDashboardStats()">
+                </div>
+            `).join('');
+        }
+        function updateDashboardStats() {
+            const checks = document.querySelectorAll('#today-tasks input:checked').length;
+            const total = document.querySelectorAll('#today-tasks input').length;
+            document.getElementById('stat-tasks').innerText = `${checks} / ${total}`;
+            document.getElementById('stat-streak').innerText = `${state.streak} Days`;
+            document.getElementById('stat-hours').innerText = (checks * 1.5).toFixed(1); // Simulated
+            const eff = total ? Math.round((checks/total)*100) : 0;
+            document.getElementById('stat-effort').innerText = eff + '%';
+            document.getElementById('completion-label').innerText = checks === total && total > 0 ? 'ALL DONE ✓' : 'IN PROGRESS';
+            if(checks === total && total > 0) { confetti({ particleCount: 100 }); }
+        }
+        function renderStreakDots() {
+            const cont = document.getElementById('streak-calendar');
+            let html = '';
+            for(let i=0; i<28; i++) html += `<div style="width:14px; height:14px; border-radius:50%; background:${i<state.streakDates.length?'var(--success)':'rgba(255,255,255,0.05)'}"></div>`;
+            cont.innerHTML = html;
+        }
+        function renderBadges() {
+            const rules = [3, 7, 14, 30, 60];
+            const names = ['Bronze', 'Silver', 'Gold', 'Diamond', 'Master'];
+            const icons = ['fa-medal', 'fa-medal', 'fa-medal', 'fa-gem', 'fa-crown'];
+            const colors = ['#cd7f32', '#c0c0c0', '#ffd700', '#b9f2ff', '#ffd700'];
+            const cont = document.getElementById('badge-collection');
+            cont.innerHTML = rules.map((r, i) => `
+                <div class="streak-badge" style="opacity:${state.streak>=r?1:0.1}; background:rgba(0,0,0,0.2); border:1px solid ${colors[i]}">
+                    <i class="fas ${icons[i]}" style="color:${colors[i]}"></i>
+                </div>
+            `).join('');
+        }
+
+        // Adaptive
+        function startSession(subName) {
+            state.selectedSubject = subName;
+            document.getElementById('question-text').innerText = `Preparing ${subName} session...`;
+            document.getElementById('options-container').innerHTML = '';
+            setTimeout(() => nextQuestion(), 800);
+            if(state.timerInterval) clearInterval(state.timerInterval);
+            state.timer = 0;
+            state.timerInterval = setInterval(() => {
+                state.timer++;
+                const m = Math.floor(state.timer/60).toString().padStart(2,'0');
+                const s = (state.timer%60).toString().padStart(2,'0');
+                document.getElementById('session-timer').innerText = `${m}:${s}`;
+            }, 1000);
+        }
+        function nextQuestion() {
+            const q = QUESTIONS[Math.floor(Math.random()*QUESTIONS.length)];
+            state.currentQuestion = q;
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('options-container').innerHTML = q.options.map((o, i) => `<button class="btn-primary" style="background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); text-align:left;" onclick="selectOption(${i}, this)">${o}</button>`).join('');
+            document.getElementById('submit-ans-btn').disabled = true;
+            document.getElementById('q-difficulty').innerText = `Level: ${state.consecutiveWrong > 0 ? 'Easy' : 'Medium'}`;
+        }
+        let selIdx = -1;
+        function selectOption(i, el) {
+            selIdx = i;
+            document.querySelectorAll('#options-container button').forEach(b => b.style.background = 'rgba(255,255,255,0.04)');
+            el.style.background = 'var(--accent-purple)';
+            document.getElementById('submit-ans-btn').disabled = false;
+        }
+        function checkAnswer() {
+            if(selIdx === state.currentQuestion.correct) {
+                confetti({ particleCount: 30, origin: { x: 0.5, y: 0.8 } });
+                state.consecutiveWrong = 0;
+            } else {
+                state.consecutiveWrong++;
+                if(state.consecutiveWrong >= 3) { alert("Fatigue alert: You've missed 3 in a row. Take a short break! ☕"); state.consecutiveWrong = 0; }
+            }
+            nextQuestion();
+        }
+        function useHint() { alert("Hint: The answer relates to the core mechanism described in the question."); }
+
+        // Pathway
+        function initPathway() {
+            const cont = document.getElementById('map-container');
+            const nodes = ['Basics', 'Intermediate', 'Advanced', 'Mastery', 'Final Exam'];
+            let html = '';
+            nodes.forEach((n, i) => {
+                const x = 100 + i*220;
+                const y = 200 + (i%2?50:-50);
+                html += `<div class="node ${i<2?'mastered':i===2?'':'locked'}" style="left:${x}px; top:${y}px">
+                    <i class="fas ${i<2?'fa-check':i===2?'fa-play':'fa-lock'}"></i>
+                    <span style="font-size:0.7rem; margin-top:5px; font-weight:700;">${n}</span>
+                </div>`;
+                if(i < nodes.length-1) {
+                    const nx = 100 + (i+1)*220;
+                    const ny = 200 + ((i+1)%2?50:-50);
+                    const ang = Math.atan2(ny-y, nx-x) * 180 / Math.PI;
+                    const dist = Math.sqrt((nx-x)**2 + (ny-y)**2);
+                    html += `<div style="position:absolute; left:${x+45}px; top:${y+45}px; width:${dist-90}px; height:3px; background:${i<2?'var(--success)':'rgba(255,255,255,0.1)'}; transform:rotate(${ang}deg); transform-origin:0 0;"></div>`;
+                }
+            });
+            cont.innerHTML = html;
+        }
+
+        // Analytics
+        function initAnalytics() {
+            const ctx1 = document.getElementById('weeklyHoursChart').getContext('2d');
+            new Chart(ctx1, { type: 'bar', data: { labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], datasets: [{ label: 'Study Hours', data: [4.2, 3.8, 5.1, 4.5, 3.0, 1.5, 0.5], backgroundColor: 'rgba(139, 92, 246, 0.6)', borderRadius: 8 }] }, options: { plugins: { legend: { display: false } } } });
+            const ctx2 = document.getElementById('subjectDonutChart').getContext('2d');
+            new Chart(ctx2, { type: 'doughnut', data: { labels: state.subjects.map(s=>s.name), datasets: [{ data: state.subjects.map(()=>Math.floor(Math.random()*40)+30), backgroundColor: state.subjects.map(s=>s.color), borderWidth: 0 }] }, options: { cutout: '70%', plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } } } });
+            const ctx3 = document.getElementById('effortAccuracyChart').getContext('2d');
+            new Chart(ctx3, { type: 'line', data: { labels: ['Day 1','Day 2','Day 3','Day 4','Day 5','Day 6','Day 7'], datasets: [{ label: 'Effort Score', data: [40, 60, 55, 80, 75, 90, 85], borderColor: '#8b5cf6', tension: 0.4 }] }, options: { plugins: { legend: { display: false } } } });
+            
+            const heat = document.getElementById('heatmap-container');
+            let hhtml = '';
+            for(let i=0; i<100; i++) hhtml += `<div style="width:12px; height:12px; background:${Math.random()>0.4?'var(--success)':'rgba(255,255,255,0.05)'}; border-radius:2px; opacity:${Math.random()*0.8+0.2}"></div>`;
+            heat.innerHTML = hhtml;
+        }
+
+        // Profile
+        function initProfile() {
+            const initials = state.user.name.split(' ').map(n=>n[0]).join('');
+            document.getElementById('profile-initials').innerText = initials;
+            document.getElementById('profile-name').innerText = state.user.name;
+            document.getElementById('profile-level').innerText = "LEVEL: " + state.assessment.level.toUpperCase();
+            document.getElementById('prof-total-days').innerText = state.streakDates.length;
+            document.getElementById('prof-total-hours').innerText = (state.streakDates.length * state.assessment.hours * 0.85).toFixed(1);
+            document.getElementById('prof-best-streak').innerText = state.streak;
+            
+            document.getElementById('profile-subjects').innerHTML = state.subjects.map(s => `
+                <div class="glass-card" style="padding:1.5rem;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:0.8rem;"><span>${s.name}</span><strong>${Math.floor(Math.random()*40)+30}%</strong></div>
+                    <div style="width:100%; height:10px; background:rgba(0,0,0,0.3); border-radius:5px;"><div style="width:${Math.floor(Math.random()*40)+30}%; height:100%; background:${s.color}; border-radius:5px;"></div></div>
+                </div>
+            `).join('');
+
+            const rules = [3, 7, 14, 30, 60, 100];
+            const icons = ['fa-medal', 'fa-medal', 'fa-medal', 'fa-gem', 'fa-crown', 'fa-fire'];
+            document.getElementById('profile-badges').innerHTML = rules.map((r, i) => `
+                <div class="badge-item ${state.streak>=r?'unlocked':''}">
+                    <i class="fas ${icons[i]}" style="font-size:3rem; color:${COLORS[i%COLORS.length]}; margin-bottom:0.5rem;"></i>
+                    <p style="font-size:0.8rem; font-weight:700;">${r} DAYS</p>
+                </div>
+            `).join('');
+        }
+
+        function switchTab(t) {
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            const link = document.querySelector(`[onclick="switchTab('${t}')"]`);
+            if(link) link.classList.add('active');
+            document.querySelectorAll('.app-shell').forEach(p => p.classList.remove('active'));
+            const page = document.getElementById(`page-${t}`);
+            if(page) page.classList.add('active');
+            
+            if(t === 'dashboard') initDashboard();
+            if(t === 'adaptive') {
+                const tabs = document.getElementById('subject-tabs');
+                tabs.innerHTML = state.subjects.map(s => `<button class="btn-primary" style="width:auto; background:${s.color}; border-radius:12px; font-size:0.9rem;" onclick="startSession('${s.name}')">${s.name}</button>`).join('');
+            }
+            if(t === 'pathway') initPathway();
+            if(t === 'analytics') initAnalytics();
+            if(t === 'profile') initProfile();
+        }
+
+        function checkProgress() {
+            if(!state.user) showPage('page-auth');
+            else if(!state.assessment.level) showPage('page-assessment');
+            else if(state.subjects.length === 0) { initSubjectPage(); showPage('page-subjects'); }
+            else { initDashboard(); showPage('page-dashboard'); }
+        }
+
+        function handleLogout() { 
+            localStorage.removeItem('user'); 
+            location.reload(); 
+        }
+        function resetData() { if(confirm("This will PERMANENTLY delete all your learning progress. Proceed?")) { localStorage.clear(); location.reload(); } }
+
+        window.onload = checkProgress;
+    </script>
+</body>
+</html>
